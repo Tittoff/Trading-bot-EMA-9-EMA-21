@@ -60,6 +60,48 @@ class EMACrossoverTests(unittest.TestCase):
         self.assertIsNotNone(signals[20].ema_slow)
         self.assertTrue(all(signal.position is Position.FLAT for signal in signals))
 
+    def test_trend_filter_suppresses_unconfirmed_or_unaligned_crosses(self) -> None:
+        bars = bars_from_closes([20, 20, 20, 20, 8, 9, 15, 18, 8])
+        signals = ema_crossover_signals(
+            bars, fast_period=2, slow_period=3, trend_period=6
+        )
+        self.assertEqual(
+            [signal.event for signal in signals],
+            [None, None, None, None, None, None, None, None, "short_cross"],
+        )
+        self.assertEqual(signals[-1].position, Position.SHORT)
+        self.assertIsNotNone(signals[-1].ema_trend)
+
+    def test_trend_filter_exits_when_price_crosses_against_trend(self) -> None:
+        bars = bars_from_closes([25, 8, 20, 8, 20, 10, 15, 25, 20, 15, 12, 15, 20, 15])
+        signals = ema_crossover_signals(
+            bars, fast_period=2, slow_period=3, trend_period=6
+        )
+        self.assertEqual(
+            [signal.event for signal in signals],
+            [
+                None,
+                None,
+                None,
+                None,
+                None,
+                "short_cross",
+                None,
+                "flat",
+                None,
+                "short_cross",
+                None,
+                None,
+                "long_cross",
+                "short_cross",
+            ],
+        )
+        self.assertEqual(signals[7].position, Position.FLAT)
+
+    def test_rejects_invalid_trend_period(self) -> None:
+        with self.assertRaises(ValueError):
+            ema_crossover_signals(bars_from_closes([1, 2]), trend_period=0)
+
     def test_requires_fast_period_shorter_than_slow_period(self) -> None:
         with self.assertRaises(ValueError):
             ema_crossover_signals(

@@ -37,6 +37,7 @@ class EMASignal:
     ema_slow: float | None
     position: Position
     event: str | None
+    ema_trend: float | None = None
 
 
 @dataclass(frozen=True)

@@ -124,7 +124,18 @@ def backtest_daily(
 
         if index > 0:
             signal = signals[index - 1]
-            if signal.event in {"long_cross", "short_cross"}:
+            if signal.event == "flat":
+                if open_position is not None:
+                    trade, equity = _close_position(
+                        open_position,
+                        bar.date,
+                        bar.open,
+                        fee_rate,
+                        liquidation=False,
+                    )
+                    trade_log.append(trade)
+                    open_position = None
+            elif signal.event in {"long_cross", "short_cross"}:
                 if open_position is not None:
                     trade, equity = _close_position(
                         open_position,

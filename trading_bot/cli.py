@@ -29,6 +29,7 @@ def build_parser() -> argparse.ArgumentParser:
     backtest_parser.add_argument("--initial-cash", type=float, default=10_000.0)
     backtest_parser.add_argument("--fee-rate", type=float, default=0.001)
     backtest_parser.add_argument("--leverage", type=float, default=2.0)
+    backtest_parser.add_argument("--trend-period", type=int, default=None)
     backtest_parser.add_argument("--signals-out", type=Path)
 
     okx_parser = subparsers.add_parser(
@@ -39,6 +40,7 @@ def build_parser() -> argparse.ArgumentParser:
     okx_parser.add_argument("--fast-period", type=int, default=9)
     okx_parser.add_argument("--slow-period", type=int, default=21)
     okx_parser.add_argument("--limit", type=int, default=100)
+    okx_parser.add_argument("--trend-period", type=int, default=None)
     okx_parser.add_argument("--execute", action="store_true")
     return parser
 
@@ -46,13 +48,14 @@ def build_parser() -> argparse.ArgumentParser:
 def write_signals(path: Path, signals: Sequence[EMASignal]) -> None:
     with path.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.writer(handle)
-        writer.writerow(["date", "ema_fast", "ema_slow", "position", "event"])
+        writer.writerow(["date", "ema_fast", "ema_slow", "ema_trend", "position", "event"])
         for signal in signals:
             writer.writerow(
                 [
                     signal.date.isoformat(),
                     "" if signal.ema_fast is None else signal.ema_fast,
                     "" if signal.ema_slow is None else signal.ema_slow,
+                    "" if signal.ema_trend is None else signal.ema_trend,
                     signal.position.value,
                     signal.event or "",
                 ]
@@ -80,7 +83,10 @@ def trade_payload(trade: Trade) -> dict[str, object]:
 def run_backtest(args: argparse.Namespace) -> dict[str, object]:
     bars = load_daily_bars(args.csv)
     signals = ema_crossover_signals(
-        bars, fast_period=args.fast_period, slow_period=args.slow_period
+        bars,
+        fast_period=args.fast_period,
+        slow_period=args.slow_period,
+        trend_period=args.trend_period,
     )
     result = backtest_daily(
         bars,
@@ -97,6 +103,7 @@ def run_backtest(args: argparse.Namespace) -> dict[str, object]:
         "total_return": result.total_return,
         "trades": result.trades,
         "leverage": args.leverage,
+        "trendPeriod": args.trend_period,
         "long_crosses": sum(signal.event == "long_cross" for signal in signals),
         "short_crosses": sum(signal.event == "short_cross" for signal in signals),
         "tradeLog": [trade_payload(trade) for trade in result.trade_log],
@@ -121,7 +128,10 @@ def run_okx(args: argparse.Namespace) -> dict[str, object]:
     credentials = OKXCredentials.from_env() if args.execute else None
     client = OKXClient(credentials)
     bars = client.get_daily_candles(args.inst_id, limit=args.limit)
-    required_bars = max(args.fast_period, args.slow_period) + 1
+    periods = [args.fast_period, args.slow_period]
+    if args.trend_period is not None:
+        periods.append(args.trend_period)
+    required_bars = max(periods) + 1
     if len(bars) < required_bars:
         raise ValueError(
             f"Il faut au moins {required_bars} candles daily confirmées ; "
@@ -129,13 +139,17 @@ def run_okx(args: argparse.Namespace) -> dict[str, object]:
         )
 
     signals = ema_crossover_signals(
-        bars, fast_period=args.fast_period, slow_period=args.slow_period
+        bars,
+        fast_period=args.fast_period,
+        slow_period=args.slow_period,
+        trend_period=args.trend_period,
     )
     latest = signals[-1]
     payload: dict[str, object] = {
         "environment": "demo",
         "instId": args.inst_id,
         "tdMode": "cross",
+        "trendPeriod": args.trend_period,
         "latestConfirmedDate": latest.date.isoformat(),
         "confirmedCandles": len(bars),
         "emaFast": latest.ema_fast,

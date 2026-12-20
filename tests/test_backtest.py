@@ -118,6 +118,17 @@ class BacktestTests(unittest.TestCase):
         self.assertAlmostEqual(result.final_equity, 12_075.8121)
         self.assertEqual(result.trade_log[0].size, 9_990)
 
+    def test_flat_event_closes_position_without_reentry(self) -> None:
+        bars = make_bars([100, 110, 121], [100, 110, 133.1])
+        signals = make_signals(bars, ["long_cross", "flat", None])
+        result = backtest_daily(bars, signals, initial_cash=10_000, fee_rate=0)
+        self.assertAlmostEqual(result.final_equity, 11_000)
+        self.assertEqual(result.trades, 1)
+        trade = result.trade_log[0]
+        self.assertEqual(trade.entry_price, 110)
+        self.assertEqual(trade.exit_price, 121)
+        self.assertEqual(trade.exit_date, date(2024, 1, 3))
+
     def test_rejects_mismatched_signals(self) -> None:
         bars = make_bars([100], [100])
         with self.assertRaises(ValueError):

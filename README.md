@@ -35,11 +35,21 @@ Le CSV doit contenir les colonnes `date,open,high,low,close,volume`, avec des da
 python -m trading_bot backtest examples/daily_ohlcv.csv --signals-out /tmp/signals.csv
 ```
 
-Options utiles : `--fast-period`, `--slow-period`, `--initial-cash`, `--fee-rate`, `--leverage`.
+Options utiles : `--fast-period`, `--slow-period`, `--initial-cash`, `--fee-rate`, `--leverage`, `--trend-period`.
 
 À chaque croisement, la position ouverte est clôturée puis inversée à l’open de la bougie suivante. Le JSON du backtest contient `tradeLog` avec les dates du signal, d’entrée et de sortie, les prix, la taille en USDT, le PnL et la liquidation éventuelle.
 
 La taille de chaque position daily est de **100 % de l’équity après les frais d’entrée**. Les frais sont appliqués à chaque entrée et à chaque sortie, y compris lors d’une inversion.
+
+### Filtre de tendance
+
+Utiliser `--trend-period 50` ou `--trend-period 100` pour n’accepter que les croisements alignés avec la tendance :
+
+- `long_cross` uniquement si `close > EMA tendance` ;
+- `short_cross` uniquement si `close < EMA tendance`.
+- Si une position est ouverte et que le `close` passe du mauvais côté de l’EMA tendance, un événement `flat` la clôt à l’open suivant.
+
+Si l’EMA de tendance n’est pas encore disponible, le croisement est ignoré. Sans `--trend-period`, le filtre est désactivé. L’EMA de tendance est également exportée dans le CSV des signaux.
 
 La liquidation est une **estimation simplifiée à partir du leverage** :
 
