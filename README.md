@@ -10,7 +10,7 @@ Bot Python de stratégie daily long/short basé sur le croisement des EMA 9 et 2
 - `short_cross` : l’EMA 9 croise au-dessous de l’EMA 21 ; la cible devient short.
 - Entre deux croisements, la position cible est conservée.
 - Avant le premier croisement, la cible est flat.
-- Seules les candles daily avec `confirm=1` sont utilisées sur OKX.
+- Seules les candles daily avec `confirm=1` sont utilisées sur OKX ; leurs dates sont converties en UTC+8.
 
 ## Prérequis
 
@@ -35,7 +35,29 @@ Le CSV doit contenir les colonnes `date,open,high,low,close,volume`, avec des da
 python -m trading_bot backtest examples/daily_ohlcv.csv --signals-out /tmp/signals.csv
 ```
 
-Options utiles : `--fast-period`, `--slow-period`, `--initial-cash`, `--fee-rate`.
+Options utiles : `--fast-period`, `--slow-period`, `--initial-cash`, `--fee-rate`, `--leverage`, `--trend-period`.
+
+À chaque croisement, la position ouverte est clôturée puis inversée à l’open de la bougie suivante. Le JSON du backtest contient `tradeLog` avec les dates du signal, d’entrée et de sortie, les prix, la taille en USDT, le PnL et la liquidation éventuelle.
+
+La taille de chaque position daily est de **100 % de l’équity après les frais d’entrée**. Les frais sont appliqués à chaque entrée et à chaque sortie, y compris lors d’une inversion.
+
+### Filtre de tendance
+
+Utiliser `--trend-period 50` ou `--trend-period 100` pour n’accepter que les croisements alignés avec la tendance :
+
+- Au-dessus de l’EMA de tendance, seuls les longs sont pris (`close > EMA tendance`) ;
+- En dessous, seuls les shorts sont pris (`close < EMA tendance`).
+- Avec le filtre activé, aucune inversion directe : à un croisement avec position ouverte, le bot passe en `flat` à l’open suivant. Une nouvelle position n’est ouverte que depuis `flat` et si sa direction est alignée avec la tendance.
+- Si la position actuelle est dans l’autre sens sans croisement, elle est aussi clôturée en `flat`.
+
+Sans `--trend-period`, les croisements inversent normalement la position. Si l’EMA de tendance n’est pas encore disponible, les entrées depuis `flat` sont ignorées. L’EMA de tendance est également exportée dans le CSV des signaux.
+
+La liquidation est une **estimation simplifiée à partir du leverage** :
+
+- long : liquidation si `low <= entry_price × (1 - 1 / leverage)` ;
+- short : liquidation si `high >= entry_price × (1 + 1 / leverage)`.
+
+Avec `--leverage 2`, les seuils sont donc 50 % du prix d’entrée pour un long et 150 % pour un short. Après une liquidation, le bot reste flat jusqu’au prochain croisement. Ce calcul ne reproduit pas exactement le `liqPx` OKX : maintenance margin, funding, borrowing et frais de compte ne sont pas modélisés.
 
 ## Signaux OKX sans ordre
 

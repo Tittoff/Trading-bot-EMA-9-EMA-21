@@ -37,6 +37,24 @@ class EMASignal:
     ema_slow: float | None
     position: Position
     event: str | None
+    ema_trend: float | None = None
+
+
+@dataclass(frozen=True)
+class Trade:
+    side: Position
+    signal_date: date
+    entry_date: date
+    exit_date: date
+    entry_price: float
+    exit_price: float
+    size: float
+    entry_equity: float
+    exit_equity: float
+    pnl: float
+    return_pct: float
+    liquidation: bool
+    liquidation_price: float | None
 
 
 @dataclass(frozen=True)
@@ -45,3 +63,4 @@ class BacktestResult:
     final_equity: float
     total_return: float
     trades: int
+    trade_log: tuple[Trade, ...]

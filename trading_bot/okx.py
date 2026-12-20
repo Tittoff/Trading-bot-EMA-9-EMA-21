@@ -8,12 +8,15 @@ import os
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Any
 from urllib.parse import urlencode
 
 from .models import DailyBar
+
+
+OKX_CANDLESTICK_TIMEZONE = timezone(timedelta(hours=8))
 
 
 class OKXAPIError(RuntimeError):
@@ -139,7 +142,9 @@ class OKXClient:
         for row in rows:
             if len(row) < 9 or row[8] != "1":
                 continue
-            timestamp = datetime.fromtimestamp(int(row[0]) / 1000, tz=timezone.utc)
+            timestamp = datetime.fromtimestamp(
+                int(row[0]) / 1000, tz=OKX_CANDLESTICK_TIMEZONE
+            )
             bars.append(
                 DailyBar(
                     date=timestamp.date(),

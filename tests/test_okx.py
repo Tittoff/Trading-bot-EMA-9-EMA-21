@@ -5,7 +5,7 @@ import hashlib
 import hmac
 import json
 import unittest
-from datetime import date
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from unittest.mock import patch
 
@@ -60,6 +60,15 @@ class OKXClientTests(unittest.TestCase):
             bars = self.client.get_daily_candles("BTC-USDT")
         self.assertEqual([bar.date for bar in bars], [date(2023, 12, 31), date(2024, 1, 1)])
         self.assertEqual(bars[-1].close, 10.5)
+
+    def test_daily_candle_date_uses_okx_utc8(self) -> None:
+        timestamp = int(
+            datetime(2024, 1, 2, 16, tzinfo=timezone.utc).timestamp() * 1000
+        )
+        rows = [[str(timestamp), "10", "11", "9", "10.5", "100", "0", "0", "1"]]
+        with patch.object(self.client, "_request", return_value=rows):
+            bars = self.client.get_daily_candles("BTC-USDT")
+        self.assertEqual(bars[0].date, date(2024, 1, 3))
 
     def test_position_combines_net_and_short_signs(self) -> None:
         rows = [{"pos": "-0.002", "posSide": "net"}, {"pos": "0.001", "posSide": "short"}]
