@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "trading-bot-ema-9-ema-21"
+version = "0.1.0"
+description = "Stratégie daily EMA 9/21 avec backtest et OKX Demo Trading"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+trading-bot = "trading_bot.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["trading_bot*"]
