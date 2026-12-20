@@ -45,11 +45,11 @@ La taille de chaque position daily est de **100 % de l’équity après les frai
 
 Utiliser `--trend-period 50` ou `--trend-period 100` pour n’accepter que les croisements alignés avec la tendance :
 
-- `long_cross` uniquement si `close > EMA tendance` ;
-- `short_cross` uniquement si `close < EMA tendance`.
-- Si une position est ouverte et que le `close` passe du mauvais côté de l’EMA tendance, un événement `flat` la clôt à l’open suivant.
+- Au-dessus de l’EMA de tendance, seuls les longs sont pris (`close > EMA tendance`) ;
+- En dessous, seuls les shorts sont pris (`close < EMA tendance`).
+- Si la position actuelle est dans l’autre sens, elle est clôturée en `flat` à l’open suivant. Si le croisement est aligné avec la tendance, l’inversion est directe.
 
-Si l’EMA de tendance n’est pas encore disponible, le croisement est ignoré. Sans `--trend-period`, le filtre est désactivé. L’EMA de tendance est également exportée dans le CSV des signaux.
+Si l’EMA de tendance n’est pas encore disponible, les entrées sont ignorées. Sans `--trend-period`, le filtre est désactivé. L’EMA de tendance est également exportée dans le CSV des signaux.
 
 La liquidation est une **estimation simplifiée à partir du leverage** :
 
