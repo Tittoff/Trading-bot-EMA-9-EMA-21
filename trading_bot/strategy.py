@@ -74,13 +74,16 @@ def ema_crossover_signals(
                     if trend_period is None:
                         position = target
                         event = raw_event
+                    elif position is not Position.FLAT:
+                        position = Position.FLAT
+                        event = "flat"
                     elif trend is not None:
                         trend_aligned = (
                             bar.close > trend
                             if target is Position.LONG
                             else bar.close < trend
                         )
-                        if trend_aligned and target != position:
+                        if trend_aligned:
                             position = target
                             event = raw_event
                 if trend_period is not None and trend is not None and event is None:

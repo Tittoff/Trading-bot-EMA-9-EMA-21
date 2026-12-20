@@ -47,9 +47,10 @@ Utiliser `--trend-period 50` ou `--trend-period 100` pour n’accepter que les c
 
 - Au-dessus de l’EMA de tendance, seuls les longs sont pris (`close > EMA tendance`) ;
 - En dessous, seuls les shorts sont pris (`close < EMA tendance`).
-- Si la position actuelle est dans l’autre sens, elle est clôturée en `flat` à l’open suivant. Si le croisement est aligné avec la tendance, l’inversion est directe.
+- Avec le filtre activé, aucune inversion directe : à un croisement avec position ouverte, le bot passe en `flat` à l’open suivant. Une nouvelle position n’est ouverte que depuis `flat` et si sa direction est alignée avec la tendance.
+- Si la position actuelle est dans l’autre sens sans croisement, elle est aussi clôturée en `flat`.
 
-Si l’EMA de tendance n’est pas encore disponible, les entrées sont ignorées. Sans `--trend-period`, le filtre est désactivé. L’EMA de tendance est également exportée dans le CSV des signaux.
+Sans `--trend-period`, les croisements inversent normalement la position. Si l’EMA de tendance n’est pas encore disponible, les entrées depuis `flat` sont ignorées. L’EMA de tendance est également exportée dans le CSV des signaux.
 
 La liquidation est une **estimation simplifiée à partir du leverage** :
 

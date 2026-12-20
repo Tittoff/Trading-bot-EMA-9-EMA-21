@@ -72,7 +72,7 @@ class EMACrossoverTests(unittest.TestCase):
         self.assertEqual(signals[-1].position, Position.SHORT)
         self.assertIsNotNone(signals[-1].ema_trend)
 
-    def test_trend_filter_exits_when_price_crosses_against_trend(self) -> None:
+    def test_trend_filter_closes_without_reversing(self) -> None:
         bars = bars_from_closes([25, 8, 20, 8, 20, 10, 15, 25, 20, 15, 12, 15, 20, 15])
         signals = ema_crossover_signals(
             bars, fast_period=2, slow_period=3, trend_period=6
@@ -86,29 +86,30 @@ class EMACrossoverTests(unittest.TestCase):
                 None,
                 None,
                 "short_cross",
-                None,
                 "flat",
+                None,
                 None,
                 "short_cross",
                 None,
                 None,
-                "long_cross",
+                "flat",
                 "short_cross",
             ],
         )
-        self.assertEqual(signals[7].position, Position.FLAT)
+        self.assertEqual(signals[6].position, Position.FLAT)
+        self.assertEqual(signals[12].position, Position.FLAT)
 
-    def test_aligned_crossover_reverses_open_position(self) -> None:
+    def test_open_position_goes_flat_at_crossover_when_filter_enabled(self) -> None:
         bars = bars_from_closes([20, 20, 20, 20, 8, 9, 15, 18, 8, 15])
         signals = ema_crossover_signals(
             bars, fast_period=2, slow_period=3, trend_period=6
         )
         self.assertEqual(
             [signal.event for signal in signals],
-            [None, None, None, None, None, None, None, None, "short_cross", "long_cross"],
+            [None, None, None, None, None, None, None, None, "short_cross", "flat"],
         )
         self.assertEqual(signals[-2].position, Position.SHORT)
-        self.assertEqual(signals[-1].position, Position.LONG)
+        self.assertEqual(signals[-1].position, Position.FLAT)
 
     def test_rejects_invalid_trend_period(self) -> None:
         with self.assertRaises(ValueError):
