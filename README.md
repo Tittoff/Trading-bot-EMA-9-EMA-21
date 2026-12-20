@@ -10,7 +10,7 @@ Bot Python de stratégie daily long/short basé sur le croisement des EMA 9 et 2
 - `short_cross` : l’EMA 9 croise au-dessous de l’EMA 21 ; la cible devient short.
 - Entre deux croisements, la position cible est conservée.
 - Avant le premier croisement, la cible est flat.
-- Seules les candles daily avec `confirm=1` sont utilisées sur OKX.
+- Seules les candles daily avec `confirm=1` sont utilisées sur OKX ; leurs dates sont converties en UTC+8.
 
 ## Prérequis
 
