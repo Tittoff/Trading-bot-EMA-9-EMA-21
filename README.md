@@ -35,7 +35,18 @@ Le CSV doit contenir les colonnes `date,open,high,low,close,volume`, avec des da
 python -m trading_bot backtest examples/daily_ohlcv.csv --signals-out /tmp/signals.csv
 ```
 
-Options utiles : `--fast-period`, `--slow-period`, `--initial-cash`, `--fee-rate`.
+Options utiles : `--fast-period`, `--slow-period`, `--initial-cash`, `--fee-rate`, `--leverage`.
+
+À chaque croisement, la position ouverte est clôturée puis inversée à l’open de la bougie suivante. Le JSON du backtest contient `tradeLog` avec les dates du signal, d’entrée et de sortie, les prix, la taille en USDT, le PnL et la liquidation éventuelle.
+
+La taille de chaque position daily est de **100 % de l’équity après les frais d’entrée**. Les frais sont appliqués à chaque entrée et à chaque sortie, y compris lors d’une inversion.
+
+La liquidation est une **estimation simplifiée à partir du leverage** :
+
+- long : liquidation si `low <= entry_price × (1 - 1 / leverage)` ;
+- short : liquidation si `high >= entry_price × (1 + 1 / leverage)`.
+
+Avec `--leverage 2`, les seuils sont donc 50 % du prix d’entrée pour un long et 150 % pour un short. Après une liquidation, le bot reste flat jusqu’au prochain croisement. Ce calcul ne reproduit pas exactement le `liqPx` OKX : maintenance margin, funding, borrowing et frais de compte ne sont pas modélisés.
 
 ## Signaux OKX sans ordre
 

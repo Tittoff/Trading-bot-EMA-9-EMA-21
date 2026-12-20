@@ -11,7 +11,7 @@ from pathlib import Path
 from .backtest import backtest_daily
 from .data import load_daily_bars
 from .execution import ExecutionResult, OKXMarginExecutor
-from .models import EMASignal
+from .models import EMASignal, Trade
 from .okx import OKXAPIError, OKXClient, OKXCredentials
 from .strategy import ema_crossover_signals
 
@@ -28,6 +28,7 @@ def build_parser() -> argparse.ArgumentParser:
     backtest_parser.add_argument("--slow-period", type=int, default=21)
     backtest_parser.add_argument("--initial-cash", type=float, default=10_000.0)
     backtest_parser.add_argument("--fee-rate", type=float, default=0.001)
+    backtest_parser.add_argument("--leverage", type=float, default=2.0)
     backtest_parser.add_argument("--signals-out", type=Path)
 
     okx_parser = subparsers.add_parser(
@@ -58,6 +59,24 @@ def write_signals(path: Path, signals: Sequence[EMASignal]) -> None:
             )
 
 
+def trade_payload(trade: Trade) -> dict[str, object]:
+    return {
+        "side": trade.side.value,
+        "signalDate": trade.signal_date.isoformat(),
+        "entryDate": trade.entry_date.isoformat(),
+        "exitDate": trade.exit_date.isoformat(),
+        "entryPrice": trade.entry_price,
+        "exitPrice": trade.exit_price,
+        "size": trade.size,
+        "entryEquity": trade.entry_equity,
+        "exitEquity": trade.exit_equity,
+        "pnl": trade.pnl,
+        "returnPct": trade.return_pct,
+        "liquidation": trade.liquidation,
+        "liquidationPrice": trade.liquidation_price,
+    }
+
+
 def run_backtest(args: argparse.Namespace) -> dict[str, object]:
     bars = load_daily_bars(args.csv)
     signals = ema_crossover_signals(
@@ -68,6 +87,7 @@ def run_backtest(args: argparse.Namespace) -> dict[str, object]:
         signals,
         initial_cash=args.initial_cash,
         fee_rate=args.fee_rate,
+        leverage=args.leverage,
     )
     if args.signals_out is not None:
         write_signals(args.signals_out, signals)
@@ -76,8 +96,10 @@ def run_backtest(args: argparse.Namespace) -> dict[str, object]:
         "final_equity": result.final_equity,
         "total_return": result.total_return,
         "trades": result.trades,
+        "leverage": args.leverage,
         "long_crosses": sum(signal.event == "long_cross" for signal in signals),
         "short_crosses": sum(signal.event == "short_cross" for signal in signals),
+        "tradeLog": [trade_payload(trade) for trade in result.trade_log],
     }
 
 
